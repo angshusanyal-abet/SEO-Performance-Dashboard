@@ -1,0 +1,222 @@
+
+<h2 class="sr-only">SEO performance dashboard for 6 brands across page rankings, organic traffic, backlinks, bounce rate, and AI visibility from 2021 to 2026.</h2>
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, sans-serif); }
+  .dash { padding: 1.5rem 0; }
+  .tab-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .tab { padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--color-border-secondary); font-size: 13px; cursor: pointer; background: transparent; color: var(--color-text-secondary); transition: all 0.15s; }
+  .tab.active { color: #fff; border-color: transparent; }
+  .tab:hover:not(.active) { background: var(--color-background-secondary); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .brand-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 1rem; font-size: 12px; color: var(--color-text-secondary); }
+  .brand-dot { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .chart-wrap { position: relative; width: 100%; }
+  .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 1rem; }
+  .ai-card { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+  .ai-card-name { font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+  .ai-bar-row { margin-bottom: 6px; }
+  .ai-bar-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 3px; }
+  .ai-bar-bg { background: var(--color-border-tertiary); border-radius: 4px; height: 8px; overflow: hidden; }
+  .ai-bar-fill { height: 100%; border-radius: 4px; }
+  .ai-val { font-size: 12px; font-weight: 500; margin-top: 2px; }
+  .section-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; }
+  .note { font-size: 12px; color: var(--color-text-tertiary); margin-top: 8px; }
+</style>
+
+<div class="dash">
+  <div class="tab-row">
+    <button class="tab active" onclick="showTab('rankings')" style="background:#2E5BA8;">Page 1 Rankings</button>
+    <button class="tab" onclick="showTab('traffic')" id="tab-traffic">Organic Traffic</button>
+    <button class="tab" onclick="showTab('backlinks')" id="tab-backlinks">Backlinks</button>
+    <button class="tab" onclick="showTab('bounce')" id="tab-bounce">Bounce Rate</button>
+    <button class="tab" onclick="showTab('ai')" id="tab-ai">AI Visibility</button>
+  </div>
+
+  <div class="brand-legend">
+    <span class="brand-dot"><span class="dot" style="background:#2E5BA8;"></span>Mpower</span>
+    <span class="brand-dot"><span class="dot" style="background:#C8001A;"></span>ABWA</span>
+    <span class="brand-dot"><span class="dot" style="background:#E87722;"></span>ABEA</span>
+    <span class="brand-dot"><span class="dot" style="background:#1A5276;"></span>TABIS</span>
+    <span class="brand-dot"><span class="dot" style="background:#27AE60;"></span>Ujaas</span>
+    <span class="brand-dot"><span class="dot" style="background:#8E44AD;"></span>Nalanda</span>
+  </div>
+
+  <div class="section active" id="sec-rankings">
+    <p class="section-title">Page 1 keyword rankings — target vs achieved</p>
+    <div class="chart-wrap" style="height: 340px;"><canvas id="rankChart" role="img" aria-label="Grouped bar chart comparing target and achieved page 1 keyword rankings for 5 brands across years 2022-23 to 2025-26.">Rankings grew steadily, with Mpower leading at 326 in 2025-26.</canvas></div>
+    <p class="note">Nalanda data starts 2025-26 only (achieved: 10)</p>
+  </div>
+
+  <div class="section" id="sec-traffic">
+    <p class="section-title">Organic traffic — target vs achieved</p>
+    <div class="chart-wrap" style="height: 340px;"><canvas id="trafficChart" role="img" aria-label="Line chart of organic traffic targets and actuals for 5 brands 2021-22 to 2025-26.">Mpower leads with 236K peak in 2024-25; most brands saw a dip in 2025-26.</canvas></div>
+  </div>
+
+  <div class="section" id="sec-backlinks">
+    <p class="section-title">Backlinks — target vs achieved</p>
+    <div class="chart-wrap" style="height: 320px;"><canvas id="backChart" role="img" aria-label="Bar chart showing backlink targets and achievements per brand from 2021 to 2026.">Mpower achieved 453 backlinks in 2025-26, far exceeding its target of 200.</canvas></div>
+  </div>
+
+  <div class="section" id="sec-bounce">
+    <p class="section-title">Bounce rate — target vs achieved (%)</p>
+    <div class="chart-wrap" style="height: 320px;"><canvas id="bounceChart" role="img" aria-label="Line chart showing bounce rate targets and actual rates per brand from 2021 to 2025-26. Lower is better.">Most brands improved bounce rates significantly over the period.</canvas></div>
+  </div>
+
+  <div class="section" id="sec-ai">
+    <p class="section-title">AI visibility 2025-26 — mentions & page citations</p>
+    <div class="ai-grid" id="aiGrid"></div>
+    <div class="chart-wrap" style="height: 280px; margin-top: 1.5rem;"><canvas id="aiChart" role="img" aria-label="Horizontal bar chart comparing AI mentions and page citations across all 6 brands.">Mpower leads with 172 mentions and 541 citations; Nalanda has 0 mentions and 2 citations.</canvas></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const BRANDS = ['Mpower','ABWA','ABEA','TABIS','Ujaas','Nalanda'];
+const COLORS = ['#2E5BA8','#C8001A','#E87722','#1A5276','#27AE60','#8E44AD'];
+const YEARS = ['2021-22','2022-23','2023-24','2024-25','2025-26'];
+
+function alpha(hex, a) {
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+const rankData = {
+  target: [[null,90,150,280,325],[null,23,30,40,50],[null,33,36,36,45],[null,30,45,60,70],[null,20,25,40,50]],
+  achieved: [[null,107,207,284,326],[17,7,40,50,40],[null,22,32,30,65],[null,26,48,63,71],[null,16,28,47,61]]
+};
+const trafficData = {
+  target:   [[null,75000,100000,200000,250000],[null,68586,84000,112000,112000],[23426,25000,75000,75000,50000],[10348,25000,25000,null,60000],[null,10645,4000,60000,70000]],
+  achieved: [[45282,83633,150182,236222,156084],[54869,75097,83217,125583,91278],[15886,29773,33297,58054,34341],[10100,14102,24101,51869,37782],[null,229,7982,64752,84599]]
+};
+const blData = {
+  target:   [[750,240,120,150,200],[400,264,120,200,200],[180,120,120,120,null],[180,120,120,120,140],[null,60,120,140,140]],
+  achieved: [[945,56,124,187,453],[307,60,87,200,204],[179,60,73,120,null],[191,60,120,120,141],[null,60,120,140,140]]
+};
+const bounceTarget = [[60,58,55,40,40],[47.5,48,40,40,40],[62,57,55,30,35],[57.5,55,40,40,40],[null,47,55,40,null]];
+const bounceAchieved = [[60.34,72.45,42.75,40.88,40.88],[49.40,59.74,30.20,35.00,40.88],[58.07,52.23,32.20,38.66,49.35],[56.97,54.67,31.59,38.14,36.76],[null,52.50,43.56,42.02,39.35]];
+
+const aiData = [
+  {name:'Mpower', m:172, c:541},
+  {name:'ABWA',   m:146, c:15},
+  {name:'ABEA',   m:18,  c:45},
+  {name:'TABIS',  m:25,  c:46},
+  {name:'Ujaas',  m:9,   c:163},
+  {name:'Nalanda',m:0,   c:2}
+];
+
+function makeDatasets(dataArr, brands, colors, targetArr) {
+  let ds = [];
+  brands.forEach((b,i) => {
+    ds.push({ label: b+' achieved', data: dataArr[i], borderColor: colors[i], backgroundColor: alpha(colors[i],0.15), tension:0.3, pointRadius:4, borderWidth:2, fill:false });
+    if(targetArr) ds.push({ label: b+' target', data: targetArr[i], borderColor: colors[i], backgroundColor:'transparent', borderDash:[4,3], tension:0.3, pointRadius:3, borderWidth:1.5, fill:false });
+  });
+  return ds;
+}
+
+const commonOpts = (yLabel) => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y!=null?ctx.parsed.y.toLocaleString():'N/A'}`}} },
+  scales:{
+    x:{ ticks:{font:{size:11}}, grid:{color:'rgba(128,128,128,0.1)'} },
+    y:{ ticks:{font:{size:11}}, grid:{color:'rgba(128,128,128,0.1)'}, title:{display:true,text:yLabel,font:{size:11}} }
+  }
+});
+
+new Chart(document.getElementById('rankChart'),{
+  type:'bar',
+  data:{
+    labels:['2022-23','2023-24','2024-25','2025-26'],
+    datasets: BRANDS.slice(0,5).map((b,i)=>({
+      label:b,
+      data: rankData.achieved[i].slice(1),
+      backgroundColor: alpha(COLORS[i],0.8),
+      borderColor: COLORS[i],
+      borderWidth:1.5
+    }))
+  },
+  options:{...commonOpts('Keywords ranked'), plugins:{legend:{display:false}}, scales:{x:{stacked:false},y:{stacked:false,...commonOpts('').scales.y}}}
+});
+
+new Chart(document.getElementById('trafficChart'),{
+  type:'line',
+  data:{ labels:YEARS, datasets: makeDatasets(trafficData.achieved, BRANDS.slice(0,5), COLORS.slice(0,5), trafficData.target) },
+  options: commonOpts('Sessions')
+});
+
+new Chart(document.getElementById('backChart'),{
+  type:'bar',
+  data:{
+    labels:['2021-22','2022-23','2023-24','2024-25','2025-26'],
+    datasets: BRANDS.slice(0,5).map((b,i)=>({
+      label:b,
+      data: blData.achieved[i],
+      backgroundColor: alpha(COLORS[i],0.8),
+      borderColor:COLORS[i],
+      borderWidth:1.5
+    }))
+  },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},y:{ticks:{font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}}} }
+});
+
+new Chart(document.getElementById('bounceChart'),{
+  type:'line',
+  data:{
+    labels:YEARS,
+    datasets: BRANDS.slice(0,5).map((b,i)=>({
+      label:b+' achieved',
+      data:bounceAchieved[i],
+      borderColor:COLORS[i],
+      backgroundColor:alpha(COLORS[i],0.08),
+      tension:0.3, pointRadius:4, borderWidth:2, fill:false
+    }))
+  },
+  options:{ ...commonOpts('Bounce rate (%)'), scales:{...commonOpts('').scales, y:{...commonOpts('').scales.y, reverse:false, title:{display:true,text:'Bounce rate (%) — lower is better',font:{size:11}}}} }
+});
+
+const maxM = Math.max(...aiData.map(d=>d.m));
+const maxC = Math.max(...aiData.map(d=>d.c));
+const grid = document.getElementById('aiGrid');
+aiData.forEach((d,i) => {
+  grid.innerHTML += `
+    <div class="ai-card">
+      <div class="ai-card-name" style="color:${COLORS[i]}">${d.name}</div>
+      <div class="ai-bar-row">
+        <div class="ai-bar-label">Mentions</div>
+        <div class="ai-bar-bg"><div class="ai-bar-fill" style="width:${maxM>0?Math.round(d.m/maxM*100):0}%;background:${COLORS[i]};"></div></div>
+        <div class="ai-val" style="color:${COLORS[i]}">${d.m}</div>
+      </div>
+      <div class="ai-bar-row">
+        <div class="ai-bar-label">Page citations</div>
+        <div class="ai-bar-bg"><div class="ai-bar-fill" style="width:${maxC>0?Math.round(d.c/maxC*100):0}%;background:${COLORS[i]};opacity:0.6;"></div></div>
+        <div class="ai-val" style="color:${COLORS[i]}">${d.c}</div>
+      </div>
+    </div>`;
+});
+
+new Chart(document.getElementById('aiChart'),{
+  type:'bar',
+  data:{
+    labels:BRANDS,
+    datasets:[
+      {label:'Mentions', data:aiData.map(d=>d.m), backgroundColor:COLORS.map(c=>alpha(c,0.85)), borderColor:COLORS, borderWidth:1.5},
+      {label:'Page citations', data:aiData.map(d=>d.c), backgroundColor:COLORS.map(c=>alpha(c,0.4)), borderColor:COLORS, borderWidth:1, borderDash:[4,3]}
+    ]
+  },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{font:{size:11}}},y:{ticks:{font:{size:11}},title:{display:true,text:'Count',font:{size:11}}}} }
+});
+
+const tabs = ['rankings','traffic','backlinks','bounce','ai'];
+const tabBtns = document.querySelectorAll('.tab');
+function showTab(id) {
+  tabs.forEach((t,i) => {
+    document.getElementById('sec-'+t).classList.toggle('active', t===id);
+    tabBtns[i].classList.toggle('active', t===id);
+    tabBtns[i].style.background = t===id ? COLORS[0] : '';
+    tabBtns[i].style.color = t===id ? '#fff' : '';
+  });
+}
+</script>
